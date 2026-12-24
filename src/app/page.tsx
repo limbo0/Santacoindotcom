@@ -242,6 +242,14 @@ function HowToBuy() {
           {isLaunched && site.contractAddress ? (
             <div className="mt-4 flex flex-col gap-4">
               <CopyAddress address={site.contractAddress} />
+              {site.devWallet && (
+                <div>
+                  <p className="font-display text-lg tracking-widest text-gold">Dev wallet</p>
+                  <div className="mt-2">
+                    <CopyAddress address={site.devWallet} />
+                  </div>
+                </div>
+              )}
               <TrackedLink
                 href={site.pumpFunUrl!}
                 target="_blank"
