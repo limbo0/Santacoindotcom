@@ -14,15 +14,15 @@
  *  - supporters: friends and early supporters who bought at launch, with their
  *    share of supply as text (e.g. "1.2%"), plus supportersAsOf ("07:55 IST, 25 Dec")
  */
-const contractAddress: string | null = null;
-const devWallet: string | null = null;
+const contractAddress: string | null = "2QtMm8AuJbLqCpeAPagREb7M9G41KGTG6HJhPhAfpump";
+const devWallet: string | null = "9BzkgfAPcvKbKBaPNpTF9vNBJm5VhYF7YYgS34Hhs5wa";
 
 /**
  * The ticker without the "$". It stays null until it is revealed right before
  * launch, and while it is null it appears nowhere on the site or in the code
  * sent to browsers. To reveal it, set it and push.
  */
-const ticker: string | null = null;
+const ticker: string | null = "SANTAXCOIN";
 
 /**
  * Launch instant. The hero counts down to it, and once it has passed the
@@ -37,7 +37,7 @@ export interface Supporter {
 }
 
 const disclosures = {
-  devBuy: null as string | null,
+  devBuy: "4.84 SOL for 149.05M tokens (14.9% of supply), not locked" as string | null,
   lockUrl: null as string | null,
   lockNote: null as string | null,
   supporters: [] as Supporter[],
