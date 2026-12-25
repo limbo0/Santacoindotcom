@@ -1,19 +1,23 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
-import { site } from "@/config/site";
+import { isLaunched, site } from "@/config/site";
 import { fredoka, luckiest } from "@/lib/fonts";
 import "./globals.css";
 
-const description = `${site.coinName} is a Christmas memecoin launching soon on ${site.launchpad}. Play ${site.gameName}, drop gifts down chimneys, and follow @${site.xHandle} for the launch.`;
+const name = `${site.coinName} ($${site.ticker})`;
+const status = isLaunched ? `Live on ${site.launchpad}` : `Launching on ${site.launchpad}`;
+const description = isLaunched
+  ? `${name} is a Christmas memecoin, live on ${site.launchpad}. Play ${site.gameName}, drop gifts down chimneys, and follow @${site.xHandle}.`
+  : `${name} is a Christmas memecoin launching on ${site.launchpad}. Play ${site.gameName}, drop gifts down chimneys, and follow @${site.xHandle} for the contract address.`;
 
 export const metadata: Metadata = {
   title: {
-    default: `${site.coinName} | Launching soon on ${site.launchpad}`,
+    default: `${name} | ${status}`,
     template: `%s | ${site.coinName}`,
   },
   description,
   openGraph: {
-    title: site.coinName,
+    title: name,
     description,
     siteName: site.coinName,
     type: "website",
@@ -22,7 +26,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: `@${site.xHandle}`,
     creator: `@${site.xHandle}`,
-    title: site.coinName,
+    title: name,
     description,
   },
 };

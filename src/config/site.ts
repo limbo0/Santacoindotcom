@@ -6,12 +6,40 @@
  * section switches from "Drops at launch" to showing the address (with a copy
  * button) and a buy button. Optionally also set `devWallet` to show the dev
  * wallet's public address under it.
+ *
+ * Disclosures (shown in their own section once any of the values below is
+ * set; each line appears only when its value is set):
+ *  - devBuy: e.g. "0.75 SOL, 2.6% of supply"
+ *  - lockNote / lockUrl: what is locked and a link proving it
+ *  - supporters: friends and early supporters who bought at launch, with their
+ *    share of supply as text (e.g. "1.2%"), plus supportersAsOf ("07:55 IST, 25 Dec")
  */
 const contractAddress: string | null = null;
 const devWallet: string | null = null;
 
+/**
+ * Launch instant. The hero counts down to it, and once it has passed the
+ * countdown says "any minute now". The site says "Live" only once
+ * `contractAddress` is set, never just because the time has passed.
+ */
+const launchAt = "2026-12-25T20:07:00Z"; // Fri 25 Dec 3:07 PM ET = Sat 26 Dec 01:37 IST
+
+export interface Supporter {
+  address: string;
+  share: string;
+}
+
+const disclosures = {
+  devBuy: null as string | null,
+  lockUrl: null as string | null,
+  lockNote: null as string | null,
+  supporters: [] as Supporter[],
+  supportersAsOf: null as string | null,
+};
+
 export const site = {
   coinName: "Santa Coin",
+  ticker: "SANTAX", // shown as $SANTAX
   gameName: "Santacoindotcom",
   xHandle: "Santaxcoin",
   xUrl: "https://x.com/Santaxcoin",
@@ -19,6 +47,18 @@ export const site = {
   contractAddress,
   pumpFunUrl: contractAddress ? `https://pump.fun/coin/${contractAddress}` : null,
   devWallet,
+  launchAt,
+  disclosures,
 };
 
 export const isLaunched = Boolean(site.contractAddress);
+
+export const hasDisclosures = Boolean(
+  disclosures.devBuy ||
+    disclosures.lockUrl ||
+    disclosures.lockNote ||
+    disclosures.supporters.length > 0 ||
+    disclosures.supportersAsOf,
+);
+
+export const solscanAccountUrl = (address: string) => `https://solscan.io/account/${address}`;

@@ -2,17 +2,20 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { COIN_SVG } from "@/components/coinSvg";
-import { site } from "@/config/site";
+import { isLaunched, site } from "@/config/site";
 
-export const alt = `${site.coinName}: the Christmas memecoin launching on ${site.launchpad}`;
+export const alt = `${site.coinName} ($${site.ticker}): the Christmas memecoin ${isLaunched ? "live" : "launching"} on ${site.launchpad}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const display = await readFile(join(process.cwd(), "assets/fonts/luckiest-guy-latin-400-normal.woff"));
 
+const ink = "#1d0f0f";
+const gold = "#ffc531";
+
 export default async function Image() {
   const coin = `data:image/svg+xml;base64,${Buffer.from(COIN_SVG).toString("base64")}`;
-  const shadow = "6px 6px 0 #1d0f0f";
+  const shadow = `6px 6px 0 ${ink}`;
 
   return new ImageResponse(
     (
@@ -32,9 +35,9 @@ export default async function Image() {
               style={{
                 display: "flex",
                 alignSelf: "flex-start",
-                background: "#ffc531",
-                color: "#1d0f0f",
-                border: "5px solid #1d0f0f",
+                background: gold,
+                color: ink,
+                border: `5px solid ${ink}`,
                 borderRadius: 999,
                 padding: "14px 28px 6px",
                 fontSize: 32,
@@ -42,19 +45,22 @@ export default async function Image() {
                 transform: "rotate(-3deg)",
               }}
             >
-              Launching soon on {site.launchpad}
+              {isLaunched ? `Live on ${site.launchpad}` : `Launching on ${site.launchpad}`}
             </div>
-            <div style={{ display: "flex", flexDirection: "column", marginTop: 24, fontSize: 168, lineHeight: 0.9, color: "#fff6e6", textShadow: shadow }}>
+            <div style={{ display: "flex", flexDirection: "column", marginTop: 20, fontSize: 168, lineHeight: 0.9, color: "#fff6e6", textShadow: shadow }}>
               <span>Santa</span>
               <span>Coin</span>
             </div>
-            <div style={{ display: "flex", marginTop: 26, fontSize: 40, color: "#fff6e6", textShadow: "3px 3px 0 #1d0f0f" }}>
+            <div style={{ display: "flex", marginTop: 18, fontSize: 56, color: gold, textShadow: `4px 4px 0 ${ink}` }}>
+              ${site.ticker}
+            </div>
+            <div style={{ display: "flex", marginTop: 14, fontSize: 36, color: "#fff6e6", textShadow: `3px 3px 0 ${ink}` }}>
               Follow @{site.xHandle}
             </div>
           </div>
           <img src={coin} width={380} height={380} alt="" />
         </div>
-        <div style={{ height: 36, display: "flex", overflow: "hidden", borderTop: "5px solid #1d0f0f" }}>
+        <div style={{ height: 36, display: "flex", overflow: "hidden", borderTop: `5px solid ${ink}` }}>
           {Array.from({ length: 34 }, (_, i) => (
             <div
               key={i}

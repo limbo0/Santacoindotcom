@@ -1,8 +1,9 @@
 import Link from "next/link";
 import Coin from "@/components/Coin";
 import CopyAddress from "@/components/CopyAddress";
+import LaunchCountdown from "@/components/LaunchCountdown";
 import TrackedLink from "@/components/TrackedLink";
-import { isLaunched, site } from "@/config/site";
+import { hasDisclosures, isLaunched, site, solscanAccountUrl } from "@/config/site";
 import GamePreview from "@/game/GamePreview";
 import { fredoka } from "@/lib/fonts";
 
@@ -38,6 +39,7 @@ export default function Home() {
       <Marquee />
       <GameSection />
       <HowToBuy />
+      {hasDisclosures && <Disclosures />}
       <FollowCta />
       <Footer />
     </main>
@@ -75,17 +77,25 @@ function Hero() {
               className="sticker anim-wiggle inline-block rounded-full bg-gold px-5 pb-2 pt-2.5 font-display text-lg tracking-wide text-ink"
               style={{ ["--tilt" as string]: "-4deg" }}
             >
-              {isLaunched ? `Live on ${site.launchpad}` : `Launching soon on ${site.launchpad}`}
+              {isLaunched ? `Live on ${site.launchpad}` : `Launching on ${site.launchpad}`}
             </p>
             <h1 className="shout mt-6 text-[clamp(4.2rem,15vw,9.5rem)]">
               Santa
               <br />
               Coin
             </h1>
-            <p className="mt-7 max-w-xl text-xl font-medium leading-snug text-snow">
+            <p className="mt-5 font-display text-[clamp(1.75rem,6vw,2.5rem)] leading-none tracking-wide text-gold [text-shadow:3px_3px_0_var(--ink)]">
+              ${site.ticker}
+            </p>
+            <p className="mt-6 max-w-xl text-xl font-medium leading-snug text-snow">
               The Christmas memecoin with its own game. Drop gifts down every chimney, chase a high score, and
               follow @{site.xHandle} so you catch the launch.
             </p>
+            {!isLaunched && (
+              <div className="sticker mt-8 w-fit rounded-3xl bg-snow px-5 pb-4 pt-3.5 text-ink">
+                <LaunchCountdown />
+              </div>
+            )}
             <div className="mt-8 flex flex-wrap gap-4">
               <TrackedLink href="/play" event="Play Click" location="hero" className="sticker-btn bg-holly text-snow">
                 Play the game
@@ -265,9 +275,97 @@ function HowToBuy() {
             <p className="mt-3 font-display text-4xl leading-none tracking-wide sm:text-5xl">Drops at launch</p>
           )}
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-snow/90">
-            Only trust the address shown on this site and posted by @{site.xHandle} on X. Nobody from the team will
-            DM you an address, ask for your recovery phrase or ask you to send funds.
+            Only trust the address shown on this site and posted by @{site.xHandle} on X. Other tokens can copy the
+            name and the ${site.ticker} ticker, so always check the address. Nobody from the team will DM you an
+            address, ask for your recovery phrase or ask you to send funds.
           </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** A public wallet address with a copy button and a link to it on Solscan. */
+function Wallet({ address, location }: { address: string; location: string }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <CopyAddress address={address} />
+      <TrackedLink
+        href={solscanAccountUrl(address)}
+        target="_blank"
+        rel="noopener noreferrer"
+        event="Solscan Click"
+        location={location}
+        className="focus-ring self-start font-semibold text-candy underline underline-offset-4 hover:text-holly"
+      >
+        View on Solscan
+      </TrackedLink>
+    </div>
+  );
+}
+
+function Disclosures() {
+  const { devWallet } = site;
+  const { devBuy, lockNote, lockUrl, supporters, supportersAsOf } = site.disclosures;
+  return (
+    <section id="disclosures" className="border-t-[3px] border-ink bg-snow">
+      <div className={`${gutter} py-20 sm:py-24`}>
+        <h2 className="shout text-[clamp(2.4rem,7vw,4.5rem)] text-ink">Disclosures</h2>
+        <div className="mt-10 flex max-w-3xl flex-col gap-6">
+          {(devWallet || devBuy) && (
+            <div className="sticker flex flex-col gap-4 rounded-3xl bg-white p-6 text-lg leading-relaxed text-ink">
+              {devWallet && (
+                <div className="flex flex-col gap-3">
+                  <p>Dev wallet:</p>
+                  <Wallet address={devWallet} location="disclosures-dev" />
+                </div>
+              )}
+              {devBuy && <p>Dev buy at launch: {devBuy}.</p>}
+            </div>
+          )}
+
+          {(lockNote || lockUrl) && (
+            <div className="sticker rounded-3xl bg-white p-6 text-lg leading-relaxed text-ink">
+              <p>
+                {lockNote}
+                {lockNote && lockUrl && " "}
+                {lockUrl && (
+                  <>
+                    Proof:{" "}
+                    <TrackedLink
+                      href={lockUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      event="Lock Proof Click"
+                      location="disclosures"
+                      className="focus-ring break-all font-semibold text-candy underline underline-offset-4 hover:text-holly"
+                    >
+                      {lockUrl}
+                    </TrackedLink>
+                  </>
+                )}
+              </p>
+            </div>
+          )}
+
+          {supporters.length > 0 && (
+            <div className="sticker flex flex-col gap-4 rounded-3xl bg-white p-6 text-lg leading-relaxed text-ink">
+              <p>Friends and early supporters bought with their own money:</p>
+              <ul className="flex flex-col gap-5">
+                {supporters.map((s) => (
+                  <li key={s.address} className="flex flex-col gap-2">
+                    <span className="font-semibold">{s.share}</span>
+                    <Wallet address={s.address} location="disclosures-supporter" />
+                  </li>
+                ))}
+              </ul>
+              {supportersAsOf && <p className="text-ink/75">(as of {supportersAsOf})</p>}
+              <p>
+                They decide for themselves when to sell. The dev doesn&apos;t fund them, cover their losses or coordinate
+                their sales.
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </section>
@@ -281,7 +379,7 @@ function FollowCta() {
         <Coin className="anim-bob h-28 w-28" />
         <h2 className="shout text-[clamp(2.8rem,9vw,6rem)]">Don&apos;t miss the drop</h2>
         <p className="max-w-lg text-lg font-medium text-snow">
-          Launch time, the contract address and leaderboard news land on X first.
+          Launch updates, the contract address and leaderboard news land on X first.
         </p>
         <FollowButton location="follow-cta" className="text-xl" />
       </div>
