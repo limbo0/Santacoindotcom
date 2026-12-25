@@ -2,9 +2,9 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { COIN_SVG } from "@/components/coinSvg";
-import { isLaunched, site } from "@/config/site";
+import { coinLabel, isLaunched, site } from "@/config/site";
 
-export const alt = `${site.coinName} ($${site.ticker}): the Christmas memecoin ${isLaunched ? "live" : "launching"} on ${site.launchpad}`;
+export const alt = `${coinLabel}: the Christmas memecoin ${isLaunched ? "live" : "launching"} on ${site.launchpad}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -47,14 +47,16 @@ export default async function Image() {
             >
               {isLaunched ? `Live on ${site.launchpad}` : `Launching on ${site.launchpad}`}
             </div>
-            <div style={{ display: "flex", flexDirection: "column", marginTop: 20, fontSize: 168, lineHeight: 0.9, color: "#fff6e6", textShadow: shadow }}>
+            <div style={{ display: "flex", flexDirection: "column", marginTop: site.ticker ? 20 : 24, fontSize: 168, lineHeight: 0.9, color: "#fff6e6", textShadow: shadow }}>
               <span>Santa</span>
               <span>Coin</span>
             </div>
-            <div style={{ display: "flex", marginTop: 18, fontSize: 56, color: gold, textShadow: `4px 4px 0 ${ink}` }}>
-              ${site.ticker}
-            </div>
-            <div style={{ display: "flex", marginTop: 14, fontSize: 36, color: "#fff6e6", textShadow: `3px 3px 0 ${ink}` }}>
+            {site.ticker ? (
+              <div style={{ display: "flex", marginTop: 18, fontSize: 56, color: gold, textShadow: `4px 4px 0 ${ink}` }}>
+                ${site.ticker}
+              </div>
+            ) : null}
+            <div style={{ display: "flex", marginTop: site.ticker ? 14 : 26, fontSize: site.ticker ? 36 : 40, color: "#fff6e6", textShadow: `3px 3px 0 ${ink}` }}>
               Follow @{site.xHandle}
             </div>
           </div>

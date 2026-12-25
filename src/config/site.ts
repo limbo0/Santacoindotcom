@@ -18,6 +18,13 @@ const contractAddress: string | null = null;
 const devWallet: string | null = null;
 
 /**
+ * The ticker without the "$". It stays null until it is revealed right before
+ * launch, and while it is null it appears nowhere on the site or in the code
+ * sent to browsers. To reveal it, set it and push.
+ */
+const ticker: string | null = null;
+
+/**
  * Launch instant. The hero counts down to it, and once it has passed the
  * countdown says "any minute now". The site says "Live" only once
  * `contractAddress` is set, never just because the time has passed.
@@ -39,7 +46,7 @@ const disclosures = {
 
 export const site = {
   coinName: "Santa Coin",
-  ticker: "SANTAX", // shown as $SANTAX
+  ticker,
   gameName: "Santacoindotcom",
   xHandle: "Santaxcoin",
   xUrl: "https://x.com/Santaxcoin",
@@ -52,6 +59,9 @@ export const site = {
 };
 
 export const isLaunched = Boolean(site.contractAddress);
+
+/** The coin's name, followed by "($TICKER)" once the ticker is revealed. */
+export const coinLabel = ticker ? `${site.coinName} ($${ticker})` : site.coinName;
 
 export const hasDisclosures = Boolean(
   disclosures.devBuy ||

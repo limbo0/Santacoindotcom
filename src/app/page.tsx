@@ -84,9 +84,11 @@ function Hero() {
               <br />
               Coin
             </h1>
-            <p className="mt-5 font-display text-[clamp(1.75rem,6vw,2.5rem)] leading-none tracking-wide text-gold [text-shadow:3px_3px_0_var(--ink)]">
-              ${site.ticker}
-            </p>
+            {site.ticker && (
+              <p className="mt-5 font-display text-[clamp(1.75rem,6vw,2.5rem)] leading-none tracking-wide text-gold [text-shadow:3px_3px_0_var(--ink)]">
+                ${site.ticker}
+              </p>
+            )}
             <p className="mt-6 max-w-xl text-xl font-medium leading-snug text-snow">
               The Christmas memecoin with its own game. Drop gifts down every chimney, chase a high score, and
               follow @{site.xHandle} so you catch the launch.
@@ -276,8 +278,8 @@ function HowToBuy() {
           )}
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-snow/90">
             Only trust the address shown on this site and posted by @{site.xHandle} on X. Other tokens can copy the
-            name and the ${site.ticker} ticker, so always check the address. Nobody from the team will DM you an
-            address, ask for your recovery phrase or ask you to send funds.
+            name and ticker, so always check the address. Nobody from the team will DM you an address, ask for your
+            recovery phrase or ask you to send funds.
           </p>
         </div>
       </div>

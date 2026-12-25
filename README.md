@@ -9,6 +9,8 @@ Landing page for Santa Coin plus **Santacoindotcom**, a one-button Christmas gam
 
 Until launch, the hero counts down to `launchAt` in `src/config/site.ts`. Once that time has passed, the countdown says "any minute now". It never says "Live" on its own.
 
+Right before launch, reveal the ticker: set `ticker` in `src/config/site.ts` (without the `$`) and push. While it is `null` it appears nowhere on the site. Once set, it shows under the title in the hero, in the page title and description, and on the share card. A Vercel deploy takes a minute or two, so push a few minutes early.
+
 At launch, edit `src/config/site.ts`: set `contractAddress` (and optionally `devWallet`), then push. The pump.fun link (`https://pump.fun/coin/<address>`) is built from the address. The countdown goes away, and the hero, ticker, "How to get Santa Coin" section, page title and share image switch from "Launching on pump.fun" to "Live on pump.fun", the address (with a copy button) and a "Buy on pump.fun" button.
 
 ## Develop

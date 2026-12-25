@@ -1,10 +1,9 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
-import { isLaunched, site } from "@/config/site";
+import { coinLabel as name, isLaunched, site } from "@/config/site";
 import { fredoka, luckiest } from "@/lib/fonts";
 import "./globals.css";
 
-const name = `${site.coinName} ($${site.ticker})`;
 const status = isLaunched ? `Live on ${site.launchpad}` : `Launching on ${site.launchpad}`;
 const description = isLaunched
   ? `${name} is a Christmas memecoin, live on ${site.launchpad}. Play ${site.gameName}, drop gifts down chimneys, and follow @${site.xHandle}.`
