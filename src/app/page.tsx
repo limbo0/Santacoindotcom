@@ -79,7 +79,8 @@ function Hero() {
             >
               {isLaunched ? `Live on ${site.launchpad}` : `Launching on ${site.launchpad}`}
             </p>
-            <h1 className="shout mt-6 text-[clamp(4.2rem,15vw,9.5rem)]">
+            {/* The vh cap shrinks the title on short, wide screens (laptops) so the countdown stays above the fold. */}
+            <h1 className="shout mt-6 text-[clamp(4.2rem,min(15vw,17vh),9.5rem)]">
               Santa
               <br />
               Coin
@@ -89,15 +90,15 @@ function Hero() {
                 ${site.ticker}
               </p>
             )}
-            <p className="mt-6 max-w-xl text-xl font-medium leading-snug text-snow">
-              The Christmas memecoin with its own game. Drop gifts down every chimney, chase a high score, and
-              follow @{site.xHandle} so you catch the launch.
-            </p>
             {!isLaunched && (
-              <div className="sticker mt-8 w-fit rounded-3xl bg-snow px-5 pb-4 pt-3.5 text-ink">
+              <div className="sticker mt-7 w-fit rounded-3xl bg-snow px-5 pb-4 pt-3.5 text-ink">
                 <LaunchCountdown />
               </div>
             )}
+            <p className="mt-7 max-w-xl text-xl font-medium leading-snug text-snow">
+              The Christmas memecoin with its own game. Drop gifts down every chimney, chase a high score, and
+              follow @{site.xHandle} so you catch the launch.
+            </p>
             <div className="mt-8 flex flex-wrap gap-4">
               <TrackedLink href="/play" event="Play Click" location="hero" className="sticker-btn bg-holly text-snow">
                 Play the game
