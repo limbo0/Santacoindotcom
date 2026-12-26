@@ -52,9 +52,7 @@ const readRunParam = () => new URLSearchParams(window.location.search).get(RUN_P
 
 function shareUrl(r: Result): string {
   const link = `${window.location.origin}/play?${RUN_PARAM}=${r.run}`;
-  const text =
-    `I scored ${r.score} (${r.deliveries} chimneys) in ${site.gameName}, the ${site.coinName} game 🎅 ` +
-    `Can you beat it? @${site.xHandle}${site.ticker ? ` $${site.ticker}` : ""}\n${link}`;
+  const text = `I scored ${r.score} (${r.deliveries} chimneys) in ${site.gameName} 🎅 Can you beat it? via @${site.xHandle}\n${link}`;
   return `https://x.com/intent/tweet?text=${encodeURIComponent(text)}`;
 }
 
