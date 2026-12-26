@@ -48,6 +48,7 @@ export const site = {
   coinName: "Santa Coin",
   ticker,
   gameName: "Santacoindotcom",
+  domain: "santacoindotcom.com",
   xHandle: "Santaxcoin",
   xUrl: "https://x.com/Santaxcoin",
   launchpad: "pump.fun",

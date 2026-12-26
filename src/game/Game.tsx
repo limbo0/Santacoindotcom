@@ -1,8 +1,10 @@
 "use client";
 
 import { track } from "@vercel/analytics";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { site } from "@/config/site";
 import { Scene } from "./render";
+import { checkRun, encodeRun, RUN_PARAM, type CheckedRun } from "./replay";
 import { createGame, HEIGHT, simulate, step, TICK_RATE, WIDTH, type GameState } from "./sim";
 
 type Phase = "ready" | "playing" | "over";
@@ -17,6 +19,8 @@ interface Result {
   verified: boolean;
   seed: number;
   drops: number;
+  /** The run packed for a share link (see replay.ts). */
+  run: string;
 }
 
 // --- personal best (per browser; the real leaderboard comes with wallets) ---
@@ -40,6 +44,18 @@ function writeBest(n: number) {
 function subscribeBest(l: () => void) {
   bestListeners.add(l);
   return () => bestListeners.delete(l);
+}
+
+// --- shared score links: /play?r=<run> ---
+const noSubscribe = () => () => {};
+const readRunParam = () => new URLSearchParams(window.location.search).get(RUN_PARAM);
+
+function shareUrl(r: Result): string {
+  const link = `${window.location.origin}/play?${RUN_PARAM}=${r.run}`;
+  const text =
+    `I scored ${r.score} (${r.deliveries} chimneys) in ${site.gameName}, the ${site.coinName} game 🎅 ` +
+    `Can you beat it? @${site.xHandle}${site.ticker ? ` $${site.ticker}` : ""}\n${link}`;
+  return `https://x.com/intent/tweet?text=${encodeURIComponent(text)}`;
 }
 
 function randomSeed(): number {
@@ -67,6 +83,11 @@ export default function Game({ fontFamily = "system-ui, sans-serif", homeHref }:
   const [phase, setPhase] = useState<Phase>("ready");
   const [result, setResult] = useState<Result | null>(null);
   const best = useSyncExternalStore(subscribeBest, readBest, () => 0);
+  const runParam = useSyncExternalStore(noSubscribe, readRunParam, () => null);
+  const shared: CheckedRun | "invalid" | null = useMemo(
+    () => (runParam === null ? null : (checkRun(runParam, TICK_RATE) ?? "invalid")),
+    [runParam],
+  );
 
   const start = useCallback(() => {
     gameRef.current = createGame(randomSeed());
@@ -94,6 +115,7 @@ export default function Game({ fontFamily = "system-ui, sans-serif", homeHref }:
       verified,
       seed: s.seed,
       drops: s.drops.length,
+      run: encodeRun(s.score, s.seed, s.drops),
     });
     track("Game Over", {
       score: s.score,
@@ -203,18 +225,21 @@ export default function Game({ fontFamily = "system-ui, sans-serif", homeHref }:
 
       {phase === "ready" && (
         <Overlay>
+          {shared && <SharedScore shared={shared} />}
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-amber-200/80">
-            A Christmas Eve challenge
+            {shared ? "Can you beat it?" : "A Christmas Eve challenge"}
           </p>
           <h1 className="mt-3 font-display text-[clamp(1.9rem,8.6vw,2.6rem)] leading-none tracking-wide text-white">
             Santacoindotcom
           </h1>
-          <ul className="mt-6 space-y-2 text-left text-[15px] leading-snug text-slate-200">
-            <li>🎁 Tap, click or press Space to drop a gift.</li>
-            <li>🏠 Every chimney needs one — the sleigh keeps speeding up.</li>
-            <li>❄️ Miss a throw or skip a house and you lose a heart.</li>
-            <li>✨ Dead-centre drops score PERFECT. Streaks multiply points.</li>
-          </ul>
+          {!shared && (
+            <ul className="mt-6 space-y-2 text-left text-[15px] leading-snug text-slate-200">
+              <li>🎁 Tap, click or press Space to drop a gift.</li>
+              <li>🏠 Every chimney needs one — the sleigh keeps speeding up.</li>
+              <li>❄️ Miss a throw or skip a house and you lose a heart.</li>
+              <li>✨ Dead-centre drops score PERFECT. Streaks multiply points.</li>
+            </ul>
+          )}
           <button
             type="button"
             onPointerDown={(e) => e.stopPropagation()}
@@ -249,10 +274,25 @@ export default function Game({ fontFamily = "system-ui, sans-serif", homeHref }:
           >
             Play again
           </button>
+          {result.verified && (
+            <a
+              href={shareUrl(result)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => track("Share Score", { score: result.score })}
+              className="mt-3 block w-full rounded-full bg-white px-8 py-3 text-base font-bold text-[#0b1230] transition hover:bg-amber-100 active:scale-[0.98]"
+            >
+              Share my score on X
+            </a>
+          )}
           <p className="mt-3 text-sm text-slate-300">Best: {Math.max(best, result.score)}</p>
           <p className="mt-4 text-xs text-slate-400">
             {result.verified ? "✓ Score re-verified from replay" : "⚠ Replay mismatch"} · seed {result.seed} ·{" "}
             {result.drops} drops
+          </p>
+          <p className="mt-3 text-sm font-semibold tracking-wide text-amber-200">
+            {site.domain}/play{site.ticker && ` · $${site.ticker}`}
           </p>
           {homeHref && <HomeLink href={homeHref} />}
         </Overlay>
@@ -263,10 +303,30 @@ export default function Game({ fontFamily = "system-ui, sans-serif", homeHref }:
 
 function Overlay({ children }: { children: React.ReactNode }) {
   return (
-    <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
-      <div className="pointer-events-auto w-full max-w-sm rounded-3xl border border-white/10 bg-[#0b1230]/85 p-7 text-center shadow-2xl backdrop-blur-md">
+    <div className="pointer-events-none absolute inset-0 flex overflow-y-auto p-4">
+      <div className="pointer-events-auto m-auto w-full max-w-sm touch-pan-y rounded-3xl border border-white/10 bg-[#0b1230]/85 p-7 text-center shadow-2xl backdrop-blur-md">
         {children}
       </div>
+    </div>
+  );
+}
+
+function SharedScore({ shared }: { shared: CheckedRun | "invalid" }) {
+  if (shared === "invalid" || !shared.verified) {
+    return (
+      <p className="mb-6 rounded-2xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-sm font-semibold text-amber-100">
+        This score link doesn&apos;t check out. It may have been edited.
+      </p>
+    );
+  }
+  return (
+    <div className="mb-6 rounded-2xl border border-emerald-300/40 bg-emerald-400/10 px-4 py-4">
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-200">✓ Verified score</p>
+      <p className="mt-1 text-5xl font-bold leading-none text-white tabular-nums">{shared.score}</p>
+      <p className="mt-2 text-sm text-slate-200">
+        {shared.deliveries} chimneys · {shared.seconds}s
+      </p>
+      <p className="mt-2 text-xs text-slate-400">Checked by replaying the run in your browser.</p>
     </div>
   );
 }
