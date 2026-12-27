@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { rocketGame, site } from "@/config/site";
 import { BOT_SKILLS, createBot } from "./bot";
+import { CITIES, CITY_IDS, CITY_PARAM, CITY_STORAGE, DEFAULT_CITY, parseCity, type CityId } from "./cities";
 import { dayKey, dayLabel, groupDigits, seedForDay, shareText } from "./daily";
 import { generateLevel } from "./level";
 import { createGovernor, hasWebGL2, lowerTier, maxPixelRatio, pickTier, rememberTier, startPixelRatio } from "./quality";
 import { RocketEngine, type CameraMode, type SoundEvent, type Tier } from "./render/engine";
 import type { HudMode } from "./render/hud";
+import { loadJapaneseFont } from "./render/signs";
 import { checkRun, dayNumber, INPUT_STEP, packRun, RUN_PARAM, snapTarget, type CheckedRun } from "./replay";
 import { clockAt, createRocket, GAME_TICKS, quantizeTarget, simulate, step, TICK_RATE, X_LIMIT, Y_MAX, Y_MIN, type RocketState } from "./sim";
 
@@ -30,6 +32,7 @@ interface Params {
   autoTier: boolean;
   stats: boolean;
   bot: boolean;
+  city: CityId;
 }
 
 interface Result {
@@ -85,16 +88,26 @@ function readParams(): Params {
     autoTier: !asked && !record,
     stats: q.get("stats") === "1",
     bot: record || q.get("bot") === "1",
+    city: parseCity(q.get(CITY_PARAM)) ?? (record ? null : storedCity()) ?? DEFAULT_CITY,
   };
+}
+
+function storedCity(): CityId | null {
+  try {
+    return parseCity(window.localStorage.getItem(CITY_STORAGE));
+  } catch {
+    return null;
+  }
 }
 
 const keyFromDay = (day: number) => dayKey(new Date(day * 86400000));
 
 const onControl = (t: EventTarget | null) => t instanceof Element && t.closest("a,button") !== null;
 
-function resultText(r: Result, url: string): string {
+function resultText(r: Result, url: string, city: CityId): string {
   return shareText({
     name: rocketGame.name,
+    place: city === DEFAULT_CITY ? undefined : CITIES[city].label,
     url,
     handle: site.xHandle,
     dayKey: r.day,
@@ -189,7 +202,7 @@ export default function RocketGame({ displayFont, bodyFont }: { displayFont: str
       setCopied(false);
       setPhase("over");
       if (params.bot) return;
-      track("Game Over", { game: "rocket", score: s.score, windows: s.windows, seconds: Math.round(s.tick / TICK_RATE), fizzled: s.fizzled });
+      track("Game Over", { game: "rocket", city: params.city, score: s.score, windows: s.windows, seconds: Math.round(s.tick / TICK_RATE), fizzled: s.fizzled });
       if (!verified) return;
       const mine = round;
       packRun(s.score, params.seed, dayNumber(now), s.inputs ?? []).then((run) => {
@@ -203,6 +216,7 @@ export default function RocketGame({ displayFont, bodyFont }: { displayFont: str
       return { w: Math.max(1, Math.round(r.width)), h: Math.max(1, Math.round(r.height)), pr: gov.ratio };
     };
 
+    const signFont = params.city === "shibuya" ? loadJapaneseFont() : undefined;
     const ready = (async () => {
       if (!hasWebGL2()) throw new Error(NO_WEBGL);
       const primary = (f: string) => f.split(",")[0].trim();
@@ -222,6 +236,8 @@ export default function RocketGame({ displayFont, bodyFont }: { displayFont: str
         fonts: { display: displayFont, body: bodyFont },
         seed: params.seed,
         camera: params.camera,
+        city: params.city,
+        signFont,
       });
       engine.setHud(params.hud);
       if (!params.record || params.ui) {
@@ -370,7 +386,7 @@ export default function RocketGame({ displayFont, bodyFont }: { displayFont: str
       engine.setStarted(true);
       setPhase("playing");
       audio?.startHiss(audio.ctx.currentTime);
-      track("Game Start", { game: "rocket" });
+      track("Game Start", { game: "rocket", city: params.city });
     };
 
     const pointers = new Map<number, { x: number; y: number }>();
@@ -519,8 +535,24 @@ export default function RocketGame({ displayFont, bodyFont }: { displayFont: str
       </div>
     );
 
-  const link = `${window.location.origin}${rocketGame.path}${result?.run ? `?${RUN_PARAM}=${result.run}` : ""}`;
-  const text = result ? resultText(result, link) : "";
+  const query = [result?.run ? `${RUN_PARAM}=${result.run}` : "", params.city === DEFAULT_CITY ? "" : `${CITY_PARAM}=${params.city}`].filter(Boolean).join("&");
+  const link = `${window.location.origin}${rocketGame.path}${query ? `?${query}` : ""}`;
+  const text = result ? resultText(result, link, params.city) : "";
+
+  const pickCity = (city: CityId) => {
+    if (city === params.city) return;
+    try {
+      window.localStorage.setItem(CITY_STORAGE, city);
+    } catch {}
+    const url = new URL(window.location.href);
+    if (city === DEFAULT_CITY) url.searchParams.delete(CITY_PARAM);
+    else url.searchParams.set(CITY_PARAM, city);
+    window.history.replaceState(window.history.state, "", url);
+    setResult(null);
+    setProgress(0);
+    setPhase("loading");
+    setParams((p) => ({ ...p, city }));
+  };
   const toBeat = shared && shared !== "invalid" && shared.verified ? shared : null;
   const sharedDay = toBeat ? keyFromDay(toBeat.day) : null;
 
@@ -533,7 +565,7 @@ export default function RocketGame({ displayFont, bodyFont }: { displayFont: str
 
   return (
     <div ref={hostRef} className={`relative h-full w-full touch-none select-none overflow-hidden ${phase === "loading" ? "" : "bg-[#0b1230]"}`} style={{ fontFamily: bodyFont }}>
-      <canvas key={params.tier} ref={canvasRef} className={`absolute inset-0 block h-full w-full ${phase === "loading" ? "opacity-0" : ""}`} />
+      <canvas key={`${params.tier}-${params.city}`} ref={canvasRef} className={`absolute inset-0 block h-full w-full ${phase === "loading" ? "opacity-0" : ""}`} />
       <div ref={hudRef} className="pointer-events-none absolute inset-0" />
       {phase === "loading" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-[#fff6e6]">
@@ -568,6 +600,20 @@ export default function RocketGame({ displayFont, bodyFont }: { displayFont: str
             MIDNIGHT ROCKET
           </div>
           <div className="text-lg font-medium drop-shadow-[0_2px_0_#0b1230]">Fly close to windows. Dodge wires. Burst at midnight.</div>
+          <div role="radiogroup" aria-label="City" className="pointer-events-auto mt-2 flex gap-1 rounded-full bg-[#0b1230]/75 p-1 ring-1 ring-white/20">
+            {CITY_IDS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={params.city === id}
+                onClick={() => pickCity(id)}
+                className={`rounded-full px-4 py-1.5 text-sm font-bold transition-colors ${params.city === id ? "bg-[#ffc531] text-[#1d0f0f]" : "text-[#fff6e6]/80 hover:text-white"}`}
+              >
+                {CITIES[id].label}
+              </button>
+            ))}
+          </div>
           <div className="mt-2 animate-pulse text-base font-semibold text-[#ffc531]">Tap, click or press a key to launch</div>
           <div className="mt-3 flex gap-4 text-xs text-[#fff6e6]/70">
             <Link href="/" className="pointer-events-auto underline-offset-4 hover:underline">

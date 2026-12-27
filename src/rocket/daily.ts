@@ -40,10 +40,11 @@ export interface ShareInput {
   bestCombo: number;
   score: number;
   fizzledAt: string | null;
+  place?: string;
 }
 
 export function shareText(r: ShareInput): string {
-  const head = `🚀 ${r.name} · ${dayLabel(r.dayKey)}`;
+  const head = `🚀 ${r.name}${r.place ? ` · ${r.place}` : ""} · ${dayLabel(r.dayKey)}`;
   const windows = `🏙️ ${groupDigits(r.windows)} window${r.windows === 1 ? "" : "s"}`;
   const via = `Can you beat it? via @${r.handle}`;
   if (r.fizzledAt) return [head, `💨 fizzled at ${r.fizzledAt}`, windows, via, r.url].join("\n");

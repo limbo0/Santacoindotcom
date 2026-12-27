@@ -7,6 +7,7 @@ import {
   EffectComposer,
   EffectPass,
   NoiseEffect,
+  Pass,
   RenderPass,
   SMAAEffect,
   SMAAPreset,
@@ -14,7 +15,7 @@ import {
   ToneMappingMode,
   VignetteEffect,
 } from "postprocessing";
-import { N8AOPostPass } from "n8ao";
+import type { N8AOPostPass } from "n8ao";
 import { MotionBlurEffect } from "./motionblur";
 import { PARTICLE_LAYER, ParticlePass } from "./particlepass";
 import { sideIndex } from "../level";
@@ -22,6 +23,7 @@ import { GAME_TICKS, speedAt, TICK_RATE, type RocketEvent, type RocketState } fr
 import { buildCity, windowKey, type City, type CityChunk } from "./city";
 import { Fireworks, PALETTE, type ShellType } from "./fireworks";
 import { Hud, type HudFonts, type HudMode } from "./hud";
+import type { CityId } from "../cities";
 import { createMaterials, shared, type MaterialSet } from "./materials";
 import { SmokeSystem, SparkSystem } from "./particles";
 import { buildRocket, type RocketModel } from "./rocket";
@@ -42,6 +44,8 @@ export interface EngineOptions {
   fonts: HudFonts;
   seed: number;
   camera: CameraMode;
+  city: CityId;
+  signFont?: Promise<unknown>;
 }
 
 export interface SoundEvent {
@@ -78,7 +82,7 @@ export class RocketEngine {
   private blur: MotionBlurEffect | null = null;
   private bank = new TextureBank();
   private mats: MaterialSet;
-  private atlas: SignAtlas;
+  private atlas: SignAtlas | null = null;
   private city: City | null = null;
   private rocket: RocketModel;
   private rocketLight: THREE.PointLight;
@@ -152,16 +156,17 @@ export class RocketEngine {
     this.renderer = renderer;
 
     this.camera = new THREE.PerspectiveCamera(56, opts.width / opts.height, 0.1, 3000);
-    this.scene.fog = new THREE.FogExp2(new THREE.Color(0.007, 0.008, 0.015), 0.0042);
+    const jp = opts.city === "shibuya";
+    this.scene.fog = new THREE.FogExp2(jp ? new THREE.Color(0.009, 0.007, 0.016) : new THREE.Color(0.007, 0.008, 0.015), 0.0042);
 
-    this.sky = buildSky(shared.uTime);
+    this.sky = buildSky(shared.uTime, jp ? "neon" : "warm");
     this.scene.add(this.sky.mesh);
     this.scene.add(buildSkyline(opts.seed, shared.uTime));
-    this.snow = buildSnow(this.tier.snow, shared.uTime);
+    this.snow = buildSnow(jp ? 0 : this.tier.snow, shared.uTime);
     this.scene.add(this.snow.points);
+    shared.uSnow.value = jp ? 0 : 1;
 
     this.mats = createMaterials(this.bank);
-    this.atlas = new SignAtlas(opts.fonts.display);
 
     const moon = new THREE.DirectionalLight(new THREE.Color(0.55, 0.62, 0.85), 0.05);
     moon.position.set(-40, 80, -60);
@@ -174,7 +179,7 @@ export class RocketEngine {
     this.rocketLight = new THREE.PointLight(new THREE.Color(1, 0.55, 0.22), 60, 0, 2);
     this.scene.add(this.rocketLight);
     for (let i = 0; i < this.tier.lamps; i++) {
-      const l = new THREE.SpotLight(new THREE.Color(1, 0.7, 0.4), 0, 34, 0.95, 0.6, 2);
+      const l = new THREE.SpotLight(jp ? new THREE.Color(1, 0.93, 0.82) : new THREE.Color(1, 0.7, 0.4), 0, 34, 0.95, 0.6, 2);
       this.lampLights.push(l);
       this.scene.add(l, l.target);
     }
@@ -197,18 +202,6 @@ export class RocketEngine {
 
     const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
     composer.addPass(new RenderPass(this.scene, this.camera));
-    if (this.tier.ao) {
-      const ao = new N8AOPostPass(this.scene, this.camera, opts.width, opts.height);
-      ao.configuration.aoRadius = 1.6;
-      ao.configuration.distanceFalloff = 1;
-      ao.configuration.intensity = 2.4;
-      ao.configuration.halfRes = true;
-      ao.configuration.gammaCorrection = false;
-      ao.configuration.color = new THREE.Color(0, 0, 0);
-      ao.setQualityMode("Medium");
-      composer.addPass(ao);
-      this.ao = ao;
-    }
     if (this.tier.blur > 0) {
       this.blur = new MotionBlurEffect(this.tier.blur);
       composer.addPass(new EffectPass(this.camera, this.blur));
@@ -243,11 +236,16 @@ export class RocketEngine {
   }
 
   async load(state: RocketState, onProgress?: (p: number) => void, all = false) {
+    if (this.tier.ao && !this.ao) await this.attachAO();
+    if (this.dead) return;
     const whole = this.opts.record || all;
     if (whole) this.stream();
     else this.holdEnvironment();
-    const initial = whole ? Infinity : Math.ceil(this.tier.far / this.tier.chunk);
+    const initial = whole ? Infinity : this.tier.chunk >= 180 ? 1 : Math.ceil(this.tier.far / this.tier.chunk);
     let early: Promise<unknown> = Promise.resolve();
+    if (this.opts.signFont) await this.opts.signFont;
+    if (this.dead) return;
+    this.atlas = new SignAtlas(this.opts.fonts.display, this.opts.city);
     this.city = await buildCity(state.level, this.mats, this.atlas, (c, i, n) => {
       this.scene.add(c.group);
       if (i < n) onProgress?.((i + 1) / n);
@@ -278,6 +276,21 @@ export class RocketEngine {
     return ready;
   }
 
+  private async attachAO() {
+    const { N8AOPostPass } = await import("n8ao");
+    if (this.dead) return;
+    const ao = new N8AOPostPass(this.scene, this.camera, this.opts.width, this.opts.height);
+    ao.configuration.aoRadius = 1.6;
+    ao.configuration.distanceFalloff = 1;
+    ao.configuration.intensity = 2.4;
+    ao.configuration.halfRes = true;
+    ao.configuration.gammaCorrection = false;
+    ao.configuration.color = new THREE.Color(0, 0, 0);
+    ao.setQualityMode("Medium");
+    this.composer.addPass(ao, 1);
+    this.ao = ao;
+  }
+
   private compileGroup(group: THREE.Object3D) {
     const r = this.renderer;
     const shown = group.visible;
@@ -293,7 +306,7 @@ export class RocketEngine {
   private compilePost() {
     const r = this.renderer;
     const target = r.getRenderTarget();
-    const quad = new THREE.PlaneGeometry(1, 1);
+    const quad = (Pass as unknown as { fullscreenGeometry: THREE.BufferGeometry }).fullscreenGeometry;
     const ready: Promise<unknown>[] = [];
     const passes = this.composer.passes;
     const last = passes[passes.length - 1];
@@ -307,7 +320,7 @@ export class RocketEngine {
       ready.push(r.compileAsync(holder, this.camera));
     }
     r.setRenderTarget(target);
-    return Promise.all(ready).then(() => quad.dispose());
+    return Promise.all(ready);
   }
 
   private postMaterials() {
@@ -363,11 +376,11 @@ export class RocketEngine {
 
   private buildAhead() {
     const city = this.city;
-    if (!city || city.complete) return;
+    if (!city || city.complete || (!this.started && this.drawn < 2)) return;
     const last = city.chunks[city.chunks.length - 1];
     const need = -this.camera.position.z + this.tier.far + this.tier.chunk;
-    if (last && last.d1 >= need && (this.started || this.frame % 3 !== 0)) return;
-    const c = city.buildNext();
+    if (!city.building && last && last.d1 >= need) return;
+    const c = city.buildNext(this.started ? 4 : 12);
     if (c) this.preupload([c]);
   }
 
@@ -1004,6 +1017,8 @@ export class RocketEngine {
     this.dead = true;
     this.envHold?.dispose();
     this.city?.dispose();
+    this.atlas?.texture.dispose();
+    this.atlas?.material.dispose();
     this.rocket.dispose();
     this.composer.dispose();
     this.reflRT?.dispose();

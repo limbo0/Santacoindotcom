@@ -27,3 +27,5 @@ three.js (MIT), postprocessing (Zlib) and n8ao (CC0) are bundled from npm under 
 ## Fonts
 
 The same as the rest of the site: Luckiest Guy (Apache License 2.0) and Fredoka (SIL Open Font License 1.1), both from Google Fonts.
+
+`fonts/rocket-jp.woff`, used for the Japanese signs on the Shibuya street, is a subset of Noto Sans CJK JP (ExtraBold instance) cut down to the characters the signs use and renamed RocketJP. Noto Sans CJK is © 2014-2021 Adobe, with Reserved Font Name "Source", under the SIL Open Font License 1.1. The licence is in `fonts/OFL.txt`; the font is at https://github.com/notofonts/noto-cjk

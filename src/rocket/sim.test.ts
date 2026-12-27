@@ -127,6 +127,9 @@ describe("daily seed and share text", () => {
     expect(shareText({ ...base, windows: 23, bestCombo: 3, score: 900, fizzledAt: "23:59:41" })).toBe(
       "🚀 Midnight Rocket · 27 Dec\n💨 fizzled at 23:59:41\n🏙️ 23 windows\nCan you beat it? via @Santaxcoin\nsantacoindotcom.com/rocket",
     );
+    expect(shareText({ ...base, place: "Shibuya", url: "santacoindotcom.com/rocket?city=shibuya", windows: 64, bestCombo: 7, score: 12340, fizzledAt: null })).toBe(
+      "🚀 Midnight Rocket · Shibuya · 27 Dec\n🏙️ 64 windows · x7 combo\n🎆 12,340\nCan you beat it? via @Santaxcoin\nsantacoindotcom.com/rocket?city=shibuya",
+    );
     expect(groupDigits(1234567)).toBe("1,234,567");
     expect(groupDigits(999)).toBe("999");
   });

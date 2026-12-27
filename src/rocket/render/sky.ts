@@ -3,7 +3,13 @@ import { STREET_LENGTH } from "../level";
 import { mulberry } from "./geom";
 import { NOISE_GLSL } from "./materials";
 
-export function buildSky(time: { value: number }) {
+const SKY = {
+  warm: { horizon: "0.05, 0.03, 0.022", low: "0.02, 0.016, 0.024", under: "0.07, 0.04, 0.028" },
+  neon: { horizon: "0.05, 0.026, 0.05", low: "0.02, 0.014, 0.03", under: "0.064, 0.032, 0.06" },
+};
+
+export function buildSky(time: { value: number }, palette: keyof typeof SKY = "warm") {
+  const P = SKY[palette];
   const uniforms = {
     uTime: time,
     uFlash: { value: new THREE.Color(0, 0, 0) },
@@ -33,8 +39,8 @@ export function buildSky(time: { value: number }) {
         vec3 d = normalize(vDir);
         float h = d.y;
         float t = clamp(h, 0.0, 1.0);
-        vec3 horizon = vec3(0.05, 0.03, 0.022);
-        vec3 low = vec3(0.02, 0.016, 0.024);
+        vec3 horizon = vec3(${P.horizon});
+        vec3 low = vec3(${P.low});
         vec3 mid = vec3(0.008, 0.011, 0.03);
         vec3 zenith = vec3(0.002, 0.004, 0.016);
         vec3 col = mix(horizon, low, smoothstep(0.0, 0.08, t));
@@ -44,7 +50,7 @@ export function buildSky(time: { value: number }) {
         float cl = rkFbm(vec3(cp * 0.35 + vec2(uTime * 0.006, uTime * 0.002), uTime * 0.008));
         float cl2 = rkFbm(vec3(cp * 1.1 - vec2(uTime * 0.01, 0.0), 3.0));
         float cloud = smoothstep(0.38, 0.75, cl * 0.75 + cl2 * 0.35) * smoothstep(0.0, 0.18, h);
-        vec3 under = vec3(0.07, 0.04, 0.028) * (1.0 - smoothstep(0.05, 0.6, h)) + vec3(0.022, 0.018, 0.022);
+        vec3 under = vec3(${P.under}) * (1.0 - smoothstep(0.05, 0.6, h)) + vec3(0.022, 0.018, 0.022);
         float nearFlash = pow(max(dot(d, uFlashDir), 0.0), 7.0);
         vec3 cloudCol = under * (0.55 + 0.6 * cl2) + uFlash * (0.12 + 0.2 * cl2 + 1.8 * nearFlash * (0.5 + cl2));
         col = mix(col, cloudCol, cloud * 0.9);
