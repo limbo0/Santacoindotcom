@@ -3,9 +3,10 @@ import Coin from "@/components/Coin";
 import CopyAddress from "@/components/CopyAddress";
 import LaunchCountdown from "@/components/LaunchCountdown";
 import TrackedLink from "@/components/TrackedLink";
-import { hasDisclosures, isLaunched, site, solscanAccountUrl } from "@/config/site";
+import { hasDisclosures, isLaunched, rocketGame, site, solscanAccountUrl } from "@/config/site";
 import GamePreview from "@/game/GamePreview";
 import { fredoka } from "@/lib/fonts";
+import RocketTeaser from "@/rocket/RocketTeaser";
 
 function XIcon({ className = "h-5 w-5" }: { className?: string }) {
   return (
@@ -38,6 +39,7 @@ export default function Home() {
       <Hero />
       <Marquee />
       <GameSection />
+      <RocketSection />
       <HowToBuy />
       {hasDisclosures && <Disclosures />}
       <FollowCta />
@@ -205,6 +207,58 @@ function GameSection() {
             </span>
           </div>
         </div>
+      </div>
+    </section>
+  );
+}
+
+function RocketSection() {
+  return (
+    <section id="rocket" className="relative border-t-[3px] border-snow/10 bg-[#070a18] text-snow">
+      <div className={`${gutter} grid items-center gap-12 py-20 md:grid-cols-[1.2fr_0.8fr] sm:py-28`}>
+        <div className="min-w-0">
+          <p className="font-display text-lg tracking-widest text-gold">New game</p>
+          <h2 className="shout mt-3 break-words text-[clamp(1.9rem,9vw,3.8rem)]">{rocketGame.name}</h2>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-snow/85">
+            You&apos;re a rogue firework in the last minute of the year. Skim the windows to light them up, chain them
+            into combos, dodge the wires and signs, and burst over the city at midnight.
+          </p>
+          <ul className="mt-7 grid gap-3 sm:grid-cols-3">
+            {[
+              ["Real 3D", "Runs in your browser, no download"],
+              ["One minute", "From 23:59:00 to midnight"],
+              ["Beat your friends", "Everyone gets the same street each day. Share a verified score and dare them"],
+            ].map(([title, body]) => (
+              <li key={title} className="rounded-2xl border-[3px] border-snow/20 bg-white/5 px-4 py-3">
+                <p className="font-display text-lg tracking-wide text-gold">{title}</p>
+                <p className="mt-1 text-sm leading-snug text-snow/75">{body}</p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8">
+            <TrackedLink href={rocketGame.path} event="Play Click" location="rocket" className="sticker-btn bg-gold text-ink">
+              Play {rocketGame.name}
+            </TrackedLink>
+          </div>
+        </div>
+
+        <TrackedLink
+          href={rocketGame.path}
+          event="Play Click"
+          location="rocket-card"
+          aria-label={`Play ${rocketGame.name}`}
+          className="focus-ring group relative mx-auto block w-full max-w-[320px]"
+        >
+          <div className="overflow-hidden rounded-[2.2rem] border-[6px] border-ink bg-ink shadow-[10px_10px_0_var(--gold)] transition-transform group-hover:rotate-1 group-hover:scale-[1.02]">
+            <RocketTeaser className="block aspect-[4/5] h-auto w-full object-cover" />
+          </div>
+          <span
+            className="sticker anim-wiggle absolute -bottom-5 -left-4 rounded-2xl bg-candy px-4 pb-1.5 pt-2.5 font-display text-xl text-snow"
+            style={{ ["--tilt" as string]: "-8deg" }}
+          >
+            New
+          </span>
+        </TrackedLink>
       </div>
     </section>
   );

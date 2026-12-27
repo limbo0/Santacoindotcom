@@ -59,6 +59,8 @@ export const site = {
   disclosures,
 };
 
+export const rocketGame = { name: "Midnight Rocket", path: "/rocket" };
+
 export const isLaunched = Boolean(site.contractAddress);
 
 /** The coin's name, followed by "($TICKER)" once the ticker is revealed. */

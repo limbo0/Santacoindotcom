@@ -135,11 +135,36 @@ h2 {
 .anim-marquee {
   animation: marquee 28s linear infinite;
 }
+@keyframes drift {
+  from {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.18) translate3d(0, -2%, 0);
+  }
+}
+@keyframes glow {
+  0%,
+  100% {
+    text-shadow: 0 0 18px rgb(255 197 49 / 0.35);
+  }
+  50% {
+    text-shadow: 0 0 30px rgb(255 197 49 / 0.6);
+  }
+}
+.anim-drift {
+  animation: drift 14s ease-in-out infinite alternate;
+}
+.anim-glow {
+  animation: glow 3.6s ease-in-out infinite;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .anim-bob,
   .anim-wiggle,
-  .anim-marquee {
+  .anim-marquee,
+  .anim-drift,
+  .anim-glow {
     animation: none;
   }
   .sticker-btn {
