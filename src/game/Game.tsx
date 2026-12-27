@@ -290,7 +290,7 @@ export default function Game({ fontFamily = "system-ui, sans-serif", homeHref }:
             {result.drops} drops
           </p>
           <p className="mt-3 text-sm font-semibold tracking-wide text-amber-200">
-            {site.domain}/play{site.ticker && ` · $${site.ticker}`}
+            {site.domain}/play · @{site.xHandle}
           </p>
           {homeHref && <HomeLink href={homeHref} />}
         </Overlay>
